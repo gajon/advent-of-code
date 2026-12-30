@@ -1,0 +1,74 @@
+namespace day01.part_one
+
+// run with `blood run day01.part_one.main`
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let numbers = read_numbers("input")?
+    let entries = numbers_with_counts(numbers)
+    let top = top_three_entries(entries)
+    let answer = top.fold(1i64) { product, value => product * value }
+
+    std.sys.Stdio.write_out("Top IDs: $top\n")?
+    std.sys.Stdio.write_out("Answer: $answer\n")?
+}
+
+
+pub fn read_numbers(path: str) -> Vec<i64> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let text = std.sys.Fs.read_text(path)?
+    let numbers: Vec<i64> = []
+    for line in text.lines() {
+        numbers.push(line.trim().parse_i64()?)
+    }
+    numbers
+}
+
+pub fn numbers_with_counts(numbers: [i64]) -> Vec<(i64, i64)> {
+    let counts = Map.new<i64, i64>()
+    for number in numbers {
+        let count = counts.get_cloned(number) ?? 0
+        counts.insert(number, count + 1)
+    }
+    counts.entries()
+}
+
+pub fn top_three_entries(entries: Vec<(i64, i64)>) -> Vec<i64> {
+    let top: Vec<i64> = []
+    let limit = std.num.min(3, entries.len())
+    let cloned_entries = entries.clone()
+
+    cloned_entries.sort_by { a, b => b.1.cmp(a.1) }
+
+    for (value, _count) in cloned_entries[..limit] {
+        top.push(value)
+    }
+
+    top
+}
+
+// ------------------- TESTS -----------------------
+
+test "read_numbers(path: str) - reads numbers from an in-memory file" {
+    provide { std.sys.MemFs } {
+        let fixture = """
+            12
+              -7  
+            42
+            """
+        std.sys.write_text("foo.txt", fixture)?
+        let numbers = read_numbers("foo.txt")?
+        assert numbers == [12, -7, 42]
+    }
+}
+
+test "numbers_with_counts() - counts the appearances of each number" {
+    let numbers: [i64] = [12, -7, 42, 12]
+    assert numbers_with_counts(numbers) == [(12, 2), (-7, 1), (42, 1)]
+}
+
+test "top_three_entries() - returns top three K from Vec<(K, V)>" {
+    let entries: Vec<(i64, i64)> = [(11, 1), (10, 2), (9, 3), (8, 4)]
+    let got = top_three_entries(entries.clone())
+    let want: Vec<i64> = [8, 9, 10]
+    // dbg("got: ${got}")
+    // dbg("want: ${want}")
+    assert got == want
+}
