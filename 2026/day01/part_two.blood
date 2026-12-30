@@ -1,0 +1,37 @@
+namespace day01.part_two
+
+// run with `blood run day01.part_two.main`
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let numbers = day01.part_one.read_numbers("input")?
+    let entries = day01.part_one.numbers_with_counts(numbers)
+    let bottom = bottom_three_entries(entries)
+    let answer = bottom.fold(1i64) { product, value => product * value }
+
+    std.sys.Stdio.write_out("Bottom IDs: $bottom\n")?
+    std.sys.Stdio.write_out("Answer: $answer\n")?
+}
+
+pub fn bottom_three_entries(entries: Vec<(i64, i64)>) -> Vec<i64> {
+    let top: Vec<i64> = []
+    let limit = std.num.min(3, entries.len())
+    let cloned_entries = entries.clone()
+
+    cloned_entries.sort_by { a, b => a.1.cmp(b.1) }
+
+    for (value, _count) in cloned_entries[..limit] {
+        top.push(value)
+    }
+
+    top
+}
+
+// ------------------- TESTS -----------------------
+
+test "bottom_three_entries() - returns bottom three K from Vec<(K, V)>" {
+    let entries: Vec<(i64, i64)> = [(11, 1), (10, 2), (9, 3), (8, 4)]
+    let got = bottom_three_entries(entries.clone())
+    let want: Vec<i64> = [11, 10, 9]
+    // dbg("got: ${got}")
+    // dbg("want: ${want}")
+    assert got == want
+}
