@@ -1,0 +1,100 @@
+namespace day02.part_one
+
+// run with `blood run day02.part_one.main`
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let program = read_program("input")?
+    let answer = resolve_program(program)
+
+    std.sys.Stdio.write_out("Answer: $answer\n")?
+}
+
+fn read_program(path: str) -> Vec<u8> needs { std.sys.Fs } fails { std.Malformed, std.sys.IoError } {
+    let text = std.sys.Fs.read_text(path)?
+    std.bytes.of_str(text.trim())
+}
+
+fn distance_between(from: u8, to: u8) -> u8 {
+    if from == to { return 6u8 }
+
+    let sequence = b"roygbvroygbv"
+    let len = sequence.len()
+    let index1 = std.bytes.find_byte(sequence, 0, len, from)
+
+    let index2 = std.bytes.find_byte(sequence, index1, len, to)
+
+    (index2 - index1).to_u8()
+}
+
+fn resolve_program(program: Vec<u8>) -> u64 {
+    let steps: u64 = 0
+    let current_step: u8 = 'r'
+
+    for step in program {
+        steps = steps + distance_between(current_step, step).to_u64()
+        current_step = step
+    }
+
+    steps
+}
+
+// ------------------- TESTS -----------------------
+
+test "read_program(path: str) - reads the steps from an in-memory file" {
+    provide { std.sys.MemFs } {
+        let fixture = "obbvb"
+        std.sys.write_text("foo.txt", fixture)?
+
+        let want: Vec<u8> = ['o', 'b', 'b', 'v', 'b']
+        let got = read_program("foo.txt")?
+
+        dbg("Want: $want")
+        dbg("Got: $got")
+        assert got == want
+    }
+}
+
+test "distance_between() - the distance from w1 to w2" {
+    // waypoints follow this sequence...
+    //   roygbv roygbv roygbv roygbv...
+    // going to the next waypoint of the same color is a distance 6
+    assert distance_between('r', 'o') == 1
+    assert distance_between('r', 'y') == 2
+    assert distance_between('r', 'g') == 3
+    assert distance_between('r', 'b') == 4
+    assert distance_between('r', 'v') == 5
+    assert distance_between('r', 'r') == 6
+
+    assert distance_between('o', 'y') == 1
+    assert distance_between('o', 'g') == 2
+    assert distance_between('o', 'b') == 3
+    assert distance_between('o', 'v') == 4
+    assert distance_between('o', 'r') == 5
+    assert distance_between('o', 'o') == 6
+
+    assert distance_between('v', 'r') == 1
+    assert distance_between('v', 'o') == 2
+    assert distance_between('v', 'y') == 3
+    assert distance_between('v', 'g') == 4
+    assert distance_between('v', 'b') == 5
+    assert distance_between('v', 'v') == 6
+}
+
+test "resolve_program() - calculates final result for program steps" {
+    // A robot with program roygbv would travel a total distance of 11.
+    // A robot with program obbvb would travel a total distance of 16.
+    // A robot with program vbgyor would travel a total distance of 30.
+    // A robot with program vvvvvv would travel a total distance of 35.
+
+    // a robot always starts at position 'r'
+    let program: Vec<u8> = ['r', 'o', 'y', 'g', 'b', 'v']
+    assert resolve_program(program) == 11
+
+    let program: Vec<u8> = ['o', 'b', 'b', 'v', 'b']
+    assert resolve_program(program) == 16
+
+    let program: Vec<u8> = ['v', 'b', 'g', 'y', 'o', 'r']
+    assert resolve_program(program) == 30
+
+    let program: Vec<u8> = ['v', 'v', 'v', 'v', 'v', 'v']
+    assert resolve_program(program) == 35
+}
