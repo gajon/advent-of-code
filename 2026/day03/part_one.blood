@@ -1,0 +1,150 @@
+namespace day03.part_one
+
+// run with `blood run day03.part_one.main`
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.Malformed, std.sys.IoError } {
+    let map = read_map("input")?
+    let answer = solve_map(map)
+
+    std.sys.Stdio.write_out("Answer: $answer\n")?
+}
+
+fn read_map(path: str) -> Vec<Vec<u8>> needs { std.sys.Fs } fails { std.Malformed, std.sys.IoError } {
+    let text = std.sys.Fs.read_text(path)?
+
+    let map: Vec<Vec<u8>> = text.lines().map { line =>
+        let chars = std.bytes.of_str(line.trim())
+        // transform to 1s and 0s
+        chars.map { char => if char == '#' { 1 } else { 0 } }
+    }
+
+    map
+}
+
+fn is_square(map: Vec<Vec<u8>>, row: u64, col: u64, size: u64) -> bool {
+    if size < 2 { return false }
+
+    let offset = size - 1 // because zero-based indexing
+
+    // we are ok with trapping if we exceed the dimensions of map
+    map[row][col] == 1 &&
+        map[row][col + offset] == 1 &&
+        map[row + offset][col] == 1 &&
+        map[row + offset][col + offset] == 1
+}
+
+fn solve_map(map: Vec<Vec<u8>>) -> u64 {
+    // we assume the map is a perfect square (side length wise)
+    let size = map.len()
+    let count: u64 = 0
+
+    for row in 0..size {
+        for col in 0..size {
+            let max_height = size - row
+            let max_width = size - col
+            let max_size = std.num.min(max_height, max_width)
+
+            for step_size in 1..(max_size+1) {
+                let found = is_square(map, row, col, step_size)
+                if found { count += 1 }
+            }
+        }
+    }
+
+    count
+}
+
+// ------------------- TESTS -----------------------
+
+test "read_map(path: str) - loads a map from an input file" {
+    provide { std.sys.MemFs } {
+        let fixture = """
+            #...#
+            .....
+            .....
+            .....
+            #...#
+            """
+        std.sys.write_text("foo.txt", fixture)?
+
+        let want: Vec<Vec<u8>> = [
+            [1, 0, 0, 0, 1],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [1, 0, 0, 0, 1]
+        ]
+        let got = read_map("foo.txt")?
+
+        dbg("Want: $want")
+        dbg("Got: $got")
+
+        assert got == want
+    }
+}
+
+test "is_square(map, row, col, size) - from (row,col), is the `size` square valid" {
+    let map: Vec<Vec<u8>> = [
+        [1, 0, 0, 0, 1],
+        [0, 0, 0, 0, 0],
+        [0, 0, 1, 0, 1],
+        [0, 0, 0, 0, 0],
+        [1, 0, 1, 0, 1]
+    ]
+
+    assert !is_square(map, 0, 0, 1) // size 1 is not really a square
+    assert !is_square(map, 0, 0, 2)
+    assert !is_square(map, 0, 0, 3)
+    assert !is_square(map, 0, 0, 4)
+    assert is_square(map, 0, 0, 5)
+
+    assert !is_square(map, 1, 0, 4)
+
+    assert !is_square(map, 2, 2, 1)
+    assert !is_square(map, 2, 2, 2)
+    assert is_square(map, 2, 2, 3)
+}
+
+test "solve_map(map) - returns number of squares in the map" {
+    let map: Vec<Vec<u8>> = [
+        [1, 0, 1],
+        [0, 1, 0],
+        [1, 0, 1],
+    ]
+    assert solve_map(map) == 1
+
+    let map: Vec<Vec<u8>> = [
+        [1, 0, 1, 1, 1],
+        [0, 1, 1, 0, 1],
+        [1, 1, 0, 1, 1],
+        [0, 1, 0, 1, 0],
+        [0, 1, 1, 0, 1],
+    ]
+    assert solve_map(map) == 1
+
+    let map: Vec<Vec<u8>> = [
+        [1, 0, 0, 0, 1],
+        [0, 0, 0, 0, 0],
+        [0, 0, 1, 0, 1],
+        [0, 0, 0, 0, 0],
+        [1, 0, 1, 0, 1],
+    ]
+    assert solve_map(map) == 2
+
+    let map: Vec<Vec<u8>> = [
+        [1, 0, 1, 0, 1],
+        [0, 0, 0, 0, 0],
+        [1, 0, 1, 0, 1],
+        [0, 0, 0, 0, 0],
+        [1, 0, 1, 0, 1],
+    ]
+    assert solve_map(map) == 5
+
+    let map: Vec<Vec<u8>> = [
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+    ]
+    assert solve_map(map) == 30
+}
